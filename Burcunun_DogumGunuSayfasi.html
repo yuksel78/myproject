@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Burcu’ya Özel Doğum Günü Oyunu</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #ffe6f0, #fefbd8);
+      overflow-x: hidden;
+      text-align: center;
+      padding: 10px;
+      position: relative;
+      height: 100vh;
+    }
+    h1 {
+      color: #e60073;
+      font-size: 1.5rem;
+    }
+    #gameArea {
+      position: relative;
+      width: 100%;
+      height: 50vh;
+      max-width: 500px;
+      margin: 10px auto;
+      background: #fff0f5;
+      border-radius: 15px;
+      box-shadow: 0 0 10px rgba(230, 0, 115, 0.3);
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    .heart {
+      position: absolute;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.2s ease, opacity 0.3s ease;
+    }
+    .heart:active {
+      transform: scale(1.3);
+    }
+    #score {
+      font-size: 1.2rem;
+      margin-top: 5px;
+      color: #e60073;
+    }
+    #message {
+      margin-top: 15px;
+      font-size: 1.2rem;
+      color: #333;
+      min-height: 2em;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+    #surpriseBox {
+      margin: 20px auto;
+      max-width: 200px;
+      height: 200px;
+      background: #e60073;
+      border-radius: 25px;
+      box-shadow: 0 0 30px rgba(230,0,115,0.6);
+      position: relative;
+      overflow: hidden;
+      display: block;
+    }
+    #boxLid {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 60px;
+      background: linear-gradient(45deg, #ff5aa2, #b5005c);
+      border-top-left-radius: 25px;
+      border-top-right-radius: 25px;
+      box-shadow: inset 0 2px 5px rgba(255,255,255,0.4);
+      transition: transform 1s ease;
+      z-index: 10;
+      transform-origin: top center;
+    }
+    #boxLid.opened {
+      transform: rotateX(-110deg);
+    }
+    #boxBody {
+      position: absolute;
+      top: 60px;
+      left: 0;
+      width: 100%;
+      height: 140px;
+      background: linear-gradient(45deg, #ff77b3, #d61f87);
+      border-bottom-left-radius: 25px;
+      border-bottom-right-radius: 25px;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.3);
+      z-index: 5;
+    }
+    #musicButton {
+      position: absolute;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      padding: 10px 20px;
+      background-color: white;
+      color: #e60073;
+      border: none;
+      border-radius: 25px;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 5px 15px rgba(230,0,115,0.6);
+      transition: transform 0.5s ease;
+      z-index: 20;
+    }
+    #musicButton.show {
+      transform: translateX(-50%) scale(1);
+    }
+    .confetti {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      background-color: red;
+      top: -10px;
+      animation: fall linear forwards;
+      z-index: 50;
+    }
+    @keyframes fall {
+      to {
+        transform: translateY(100vh) rotate(360deg);
+      }
+    }
+    .balloon {
+      position: fixed;
+      bottom: -100px;
+      font-size: 1.5rem;
+      animation: rise 10s ease-in forwards;
+      z-index: 40;
+    }
+    @keyframes rise {
+      to {
+        transform: translateY(-120vh);
+      }
+    }
+    .butterfly {
+      position: fixed;
+      font-size: 1.5rem;
+      opacity: 0.9;
+      z-index: 30;
+      animation: fly 15s linear forwards;
+    }
+    @keyframes fly {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      100% { transform: translate(200px, -1000px) rotate(360deg); }
+    }
+    .burst {
+      position: fixed;
+      font-size: 1.8rem;
+      animation: burstUp 8s ease-out forwards;
+      z-index: 60;
+    }
+    @keyframes burstUp {
+      0% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-600px) scale(1.5); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Burcu’nun Doğum Günü Oyunu 🎉</h1>
+  <p>Hareket eden emojilere dokun,10 puan topla ve sürprizi aç!</p>
+
+  <div id="gameArea"></div>
+  <div id="score">Puan: 0</div>
+  <div id="message"></div>
+
+  <div id="surpriseBox" title="Sürpriz Kutusu">
+    <div id="boxLid"></div>
+    <div id="boxBody"></div>
+    <button id="musicButton">🎶Şimdi Eğlence Zamanı🎶</button>
+  </div>
+
+  <script>
+    const gameArea = document.getElementById('gameArea');
+    const scoreDisplay = document.getElementById('score');
+    const message = document.getElementById('message');
+    const boxLid = document.getElementById('boxLid');
+    const musicButton = document.getElementById('musicButton');
+
+    let score = 0;
+    const targetScore = 10;
+    const hearts = [];
+
+    const emojis = [
+      {char: '💖', score: 1, size: 3},
+      {char: '🌸', score: 2, size: 2.5},
+      {char: '🧸', score: -3, size: 3},
+      {char: '⭐', score: 2, size: 2.5},
+      {char: '🎈', score: 1, size: 2.5}
+    ];
+
+    function getGameAreaSize() {
+      return {
+        width: gameArea.clientWidth,
+        height: gameArea.clientHeight
+      };
+    }
+
+    function createHeart(index) {
+      const emojiData = emojis[index % emojis.length];
+      const heart = document.createElement('div');
+      heart.classList.add('heart');
+      heart.textContent = emojiData.char;
+      heart.style.fontSize = emojiData.size + 'rem';
+
+      const {width, height} = getGameAreaSize();
+      const areaSize = emojiData.size * 16;
+
+      heart.style.left = Math.random() * (width - areaSize) + 'px';
+      heart.style.top = Math.random() * (height - areaSize) + 'px';
+
+      heart.speedX = (Math.random() - 0.5) * 2;
+      heart.speedY = (Math.random() - 0.5) * 2;
+
+      function handleClick() {
+        if (score >= targetScore) return;
+        score += emojiData.score;
+        if (score < 0) score = 0;
+        scoreDisplay.textContent = `Puan: ${score}`;
+        if (score >= targetScore) {
+          hearts.forEach(h => h.style.pointerEvents = 'none');
+          showMessageAndBox();
+        }
+      }
+
+      heart.addEventListener('click', handleClick);
+      heart.addEventListener('touchstart', handleClick);
+
+      gameArea.appendChild(heart);
+      hearts.push(heart);
+    }
+
+    function moveHearts() {
+      const {width, height} = getGameAreaSize();
+      hearts.forEach(heart => {
+        let left = parseFloat(heart.style.left);
+        let top = parseFloat(heart.style.top);
+        const size = parseFloat(heart.style.fontSize) * 16;
+
+        left += heart.speedX;
+        top += heart.speedY;
+
+        if (left < 0 || left > width - size) heart.speedX *= -1;
+        if (top < 0 || top > height - size) heart.speedY *= -1;
+
+        heart.style.left = left + 'px';
+        heart.style.top = top + 'px';
+      });
+      requestAnimationFrame(moveHearts);
+    }
+
+    function showMessageAndBox() {
+      message.textContent = "İyi ki doğdun Hayatım! 🎉 Akşama büyük kutlama! 😘";
+      message.style.opacity = 1;
+
+      // Konfeti
+      for (let i = 0; i < 60; i++) {
+        const confetti = document.createElement('div');
+        confetti.classList.add('confetti');
+        confetti.style.left = Math.random() * window.innerWidth + 'px';
+        confetti.style.backgroundColor = `hsl(${Math.random()*360},100%,50%)`;
+        confetti.style.animationDuration = (3 + Math.random() * 4) + 's';
+        document.body.appendChild(confetti);
+        setTimeout(() => confetti.remove(), 7000);
+      }
+
+      // Balonlar
+      for (let i = 0; i < 15; i++) {
+        const balloon = document.createElement('div');
+        balloon.classList.add('balloon');
+        balloon.textContent = '🎈';
+        balloon.style.left = Math.random() * window.innerWidth + 'px';
+        document.body.appendChild(balloon);
+        setTimeout(() => balloon.remove(), 10000);
+      }
+
+      // Kutudan çıkan ekstra sürprizler
+      setTimeout(() => {
+        for (let i = 0; i < 15; i++) {
+          const burst = document.createElement('div');
+          burst.classList.add('burst');
+          const options = ['❤️','🦋','🎁','💎','🌸'];
+          burst.textContent = options[Math.floor(Math.random() * options.length)];
+          burst.style.left = (window.innerWidth/2 - 20 + (Math.random()*100 - 50)) + 'px';
+          burst.style.top = (window.innerHeight/2 + 50) + 'px';
+          document.body.appendChild(burst);
+          setTimeout(() => burst.remove(), 8000);
+        }
+      }, 1500);
+
+      // Kutunun açılması
+      setTimeout(() => {
+        boxLid.classList.add('opened');
+        setTimeout(() => {
+          musicButton.classList.add('show');
+        }, 2000);
+      }, 2000);
+    }
+
+    for (let i = 0; i < 12; i++) {
+      createHeart(i);
+    }
+    moveHearts();
+
+    const audio = new Audio("bangirbangir.mp3");
+    musicButton.addEventListener('click', () => {
+      audio.play();
+      musicButton.disabled = true;
+      musicButton.textContent = "🎶 Çalıyor...";
+    });
+
+    // Sürekli uçan kelebekler
+    function spawnButterfly() {
+      const butterfly = document.createElement('div');
+      butterfly.classList.add('butterfly');
+      butterfly.textContent = '🦋';
+      butterfly.style.left = Math.random() * window.innerWidth + 'px';
+      butterfly.style.top = window.innerHeight + 'px';
+      butterfly.style.animationDuration = (10 + Math.random()*5) + 's';
+      document.body.appendChild(butterfly);
+      setTimeout(() => butterfly.remove(), 15000);
+    }
+    setInterval(spawnButterfly, 1200);
+  </script>
+</body>
+</html>
